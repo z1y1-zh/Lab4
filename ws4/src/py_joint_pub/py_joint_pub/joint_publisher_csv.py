@@ -14,10 +14,10 @@ class JointPublisherCSV(Node):
         self.timer = self.create_timer(timer_period, self.timer_callback)
         self.i = 0
         
-        filename = 'example_lissajous.csv' # change this line of code.
+        filename = 'zhao1694.csv' # change this line of code.
         csv_file = pkg_resources.resource_filename('py_joint_pub', f'../resource/{filename}')
         self.get_logger().info(f"Found CSV file {csv_file}")
-        self.csv_data = np.genfromtxt(csv_file, delimiter=',', skip_header=1)
+        self.csv_data = np.genfromtxt(csv_file, delimiter=',', skip_header=0)
         self.data_length = len(self.csv_data)
         self.get_logger().info(f"Read CSV file {csv_file} \
             with {np.size(self.csv_data,0)} rows and {np.size(self.csv_data,1)} columns")
