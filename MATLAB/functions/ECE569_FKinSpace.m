@@ -26,6 +26,6 @@ function T = ECE569_FKinSpace(M, Slist, thetalist)
 
 T = M;
 for i = size(thetalist, 1): -1: 1
-    % T = ... * T;
-end
+    T = ECE569_MatrixExp6( ...
+        ECE569_VecTose3(Slist(:,i) * thetalist(i))) * T;
 end

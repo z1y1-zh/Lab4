@@ -13,12 +13,25 @@ function T = ECE569_MatrixExp6(se3mat)
 % T = MatrixExp6(se3mat)
 % 
 % Output:
-% T =
-%    1.0000         0         0         0
-%         0    0.0000   -1.0000   -0.0000
-%         0    1.0000    0.0000    3.0000
-%         0         0         0    1.0000 
+omgtheta = ECE569_so3ToVec(se3mat(1:3,1:3));
 
+if ECE569_NearZero(norm(omgtheta))
+    % Pure translation: the rotational part is zero
+    T = [eye(3), se3mat(1:3,4);
+         zeros(1,3), 1];
+else
+    [~, theta] = ECE569_AxisAng3(omgtheta);
+    omgmat = se3mat(1:3,1:3) / theta;
+
+    R = ECE569_MatrixExp3(se3mat(1:3,1:3));
+    G = eye(3)*theta ...
+        + (1 - cos(theta))*omgmat ...
+        + (theta - sin(theta))*(omgmat*omgmat);
+    p = G * (se3mat(1:3,4) / theta);
+
+    T = [R, p;
+         zeros(1,3), 1];
+end
 omgtheta = ECE569_so3ToVec(se3mat(1: 3, 1: 3));
 if ECE569_NearZero(norm(omgtheta))
     % T = ...

@@ -24,6 +24,7 @@ function T = ECE569_FKinBody(M, Blist, thetalist)
 
 T = M;
 for i = 1: size(thetalist, 1)
-    % T = T * ...
+    T = T * ECE569_MatrixExp6( ...
+        ECE569_VecTose3(Blist(:,i) * thetalist(i)));
 end
 end

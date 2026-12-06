@@ -9,13 +9,7 @@ function AdT = ECE569_Adjoint(T)
 % AdT = Adjoint(T)
 % 
 % Output:
-% AdT =
-%     1     0     0     0     0     0
-%     0     0    -1     0     0     0
-%     0     1     0     0     0     0
-%     0     0     3     1     0     0
-%     3     0     0     0     0    -1
-%     0     0     0     0     1     0
 [R, p] = ECE569_TransToRp(T);
-% AdT = ... TODO
+AdT = [R, zeros(3);
+       ECE569_VecToso3(p)*R, R];
 end

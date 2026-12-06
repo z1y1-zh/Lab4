@@ -128,15 +128,24 @@ T0 = T0_body;
 % Calculate Tsd(t) for t=0 to t=tfinal
 % Tsd(t) = T0 * Td(t)
 N = length(t);
+Td = zeros(4,4,N);
 Tsd = zeros(4,4,N);
-for i=1:N
-    % Tsd(:,:,i) = ...
+
+for i = 1:N
+    % Relative motion: translate in x and y, with no rotation
+    Td(:,:,i) = [eye(3), [x(i); y(i); 0];
+                0 0 0 1];
+
+    % Desired pose expressed in the space frame
+    Tsd(:,:,i) = T0 * Td(:,:,i);
 end
 %%
 %[text] (Plot (x,y,z) in the s frame
 xs = Tsd(1,4,:);
 ys = Tsd(2,4,:);
 zs = Tsd(3,4,:);
+
+figure;
 plot3(xs(:), ys(:), zs(:), 'LineWidth', 1)
 title('Trajectory \{s\} frame')
 xlabel('x (m)')
@@ -157,7 +166,6 @@ Td = T0;
 % you need to implement IKinBody
 [thetaSol, success] = ECE569_IKinBody(B,M,Td,theta0,1e-6,1e-6);
 if (~success)
-    close(f);
     error('Error. \nCould not perform IK at index %d.',1)
 end
 %%
@@ -171,15 +179,18 @@ thetaAll(:,1) = theta0;
 f = waitbar(0,['Inverse Kinematics (1/',num2str(N),') complete.']);
 
 for i=2:N
-    % TODO: use previous solution as current guess
-    % initialguess = ...
+    % Use the previous solution as the initial guess
+    initialguess = thetaAll(:,i-1);
 
-    % TODO: calculate thetaSol for Tsd(:,:,i) with initial guess
-    % [thetaSol, success] = ...
+    % Solve IK for the current desired pose
+    [thetaSol, success] = ECE569_IKinBody( ...
+        B, M, Tsd(:,:,i), initialguess, 1e-6, 1e-6);
+
     if (~success)
         close(f);
         error('Error. \nCould not perform IK at index %d.',i)
     end
+
     thetaAll(:,i) = thetaSol;
     waitbar(i/N,f,['Inverse Kinematics (',num2str(i),'/',num2str(N),') complete.']);
 end
@@ -187,6 +198,7 @@ close(f);
 %%
 %[text] Verify that the joint angles don't change very much
 dj = diff(thetaAll');
+figure;
 plot(t(1:end-1), dj)
 title('First Order Difference in Joint Angles')
 legend('J1','J2','J3','J4','J5','J6','Location','northeastoutside')
@@ -198,12 +210,13 @@ ylabel('first order difference')
 actualTsd = zeros(4,4,N);
 for i=1:N
     % TODO: use forward kinematics to calculate Tsd from our thetaAll
-    % actualTsd(:,:,i) = ... 
+    actualTsd(:,:,i) = ECE569_FKinBody(M, B, thetaAll(:,i)); 
 end
 
 xs = actualTsd(1,4,:);
 ys = actualTsd(2,4,:);
 zs = actualTsd(3,4,:);
+figure;
 plot3(xs(:), ys(:), zs(:), 'LineWidth', 1)
 axis equal
 title('Verified Trajectory \{s\} frame')
@@ -219,16 +232,17 @@ hold off
 %%
 %[text] Verify that the end effector does not enter a kinematic singularity, by plotting the mu3 manipulability measure
 mu3s = zeros(N,1);
-for i=1:N
-    Jb = ...                  % calculate body jacobian for thetaAll(:, i)
-    Jv = ...                  % get the last three rows of Jb
-    mu3s(i) = sqrt(det(...)); % mu3 = sqrt(det(Jv Jv^T))
+for i = 1:N
+    Jb = ECE569_JacobianBody(B, thetaAll(:,i));
+    Jv = Jb(4:6,:);
+    mu3s(i) = sqrt(det(Jv * Jv.'));
 end
+figure;
 plot(t, mu3s)
 title('Manipulability')
 grid on
 xlabel('time (s)')
-ylabel('$\mu_3$')
+ylabel('$\mu_3$','Interpreter', 'latex')
 %%
 %[text]  Save to CSV File
 % you can play with turning the LEDs on and off
@@ -237,6 +251,7 @@ led = ones(N,1);
 % save to the CSV file
 data = [t' thetaAll' led];
 
+writematrix(data, 'zhao1694.csv')
 % TODO: change the csv filename to your purdue ID
 % writematrix(data, 'ldihel.csv')
 % writematrix(data, 'ldihel_bonus.csv') % only need to submit the bonus trajectory to Brightspace

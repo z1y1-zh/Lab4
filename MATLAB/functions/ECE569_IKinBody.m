@@ -45,17 +45,30 @@ function [thetalist, success] = ECE569_IKinBody(Blist, M, T, thetalist0, eomg, e
 thetalist = thetalist0;
 i = 0;
 maxiterations = 20;
-% TODO: calculate Vb
-% Hint: you will need to use four of the ECE569 functions from earlier
-% Vb = ...
-err = norm(Vb(1: 3)) > eomg || norm(Vb(4: 6)) > ev;
+
+% Current end-effector pose
+Tsb = ECE569_FKinBody(M, Blist, thetalist);
+
+% Body-frame pose error
+Vb = ECE569_se3ToVec( ...
+    ECE569_MatrixLog6(ECE569_TransInv(Tsb) * T));
+
+err = norm(Vb(1:3)) > eomg || norm(Vb(4:6)) > ev;
+
 while err && i < maxiterations
-    % TODO: update thetalist
-    % Hint: the psuedo-inverse is given in MATLAB by pinv()
-    % thetalist = thetalist + ...
+    % Update joint angles
+    Jb = ECE569_JacobianBody(Blist, thetalist);
+    thetalist = thetalist + pinv(Jb) * Vb;
+
     i = i + 1;
-    % Vb = ...
-    err = norm(Vb(1: 3)) > eomg || norm(Vb(4: 6)) > ev;
+
+    % Recalculate error using the updated joint angles
+    Tsb = ECE569_FKinBody(M, Blist, thetalist);
+    Vb = ECE569_se3ToVec( ...
+        ECE569_MatrixLog6(ECE569_TransInv(Tsb) * T));
+
+    err = norm(Vb(1:3)) > eomg || norm(Vb(4:6)) > ev;
 end
-success = ~ err;
+
+success = ~err;
 end
